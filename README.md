@@ -3,6 +3,7 @@
 **Second Prize Winner – 24-Hour Hardware Hackathon** *(Theme: Smart Campus and Buildings)*  
 Built by **Team The Outlaws** — KPR Institute of Engineering and Technology (KPRIET), Coimbatore.
 
+- **Live Full-Stack App (Railway — Flask + OpenCV YuNet/SFace + SQLite):** https://cap-hostel-attendance-production.up.railway.app
 - **Public Dashboard (GitHub Pages):** https://kavin236.github.io/cap-hostel-attendance/
 - **Repository:** https://github.com/kavin236/cap-hostel-attendance
 
