@@ -3,7 +3,10 @@
 **Second Prize Winner – 24-Hour Hardware Hackathon** *(Theme: Smart Campus and Buildings)*  
 Built by **Team The Outlaws** — KPR Institute of Engineering and Technology (KPRIET), Coimbatore.
 
-> **Repository Note:** This repository contains a clean, runnable reconstruction of the **CAP** software stack (Python/Flask backend, OpenCV YuNet + SFace facial recognition pipeline, SQLite/SQLAlchemy database, live web dashboard, and ESP32-WROOM-32 Arduino firmware) rebuilt from the team's hackathon system architecture and project report.
+- **Public Dashboard (GitHub Pages):** https://kavin236.github.io/cap-hostel-attendance/
+- **Repository:** https://github.com/kavin236/cap-hostel-attendance
+
+> **Repository Note:** This repository contains a clean, runnable reconstruction of the **CAP** software stack (Python/Flask backend, OpenCV YuNet + SFace facial recognition pipeline, SQLite/SQLAlchemy database, live web dashboard, and ESP32-WROOM-32 Arduino firmware) rebuilt from the team's hackathon system architecture and project report. GitHub Pages hosts the interactive browser dashboard (with demo controls and optional live backend connection); real server-side OpenCV inference runs when connected to the Python/Flask backend.
 
 ---
 
@@ -157,15 +160,16 @@ python scripts/camera_client.py --server http://127.0.0.1:5000 --camera 0
 
 ---
 
-## Deployment (Fly.io / Render / Docker)
+## Deployment (GitHub Pages / Fly.io / Render / Docker)
 
+- **GitHub Pages (Public Frontend):** Deployed automatically via [deploy-pages.yml](.github/workflows/deploy-pages.yml) (`scripts/build_pages.py`). Optionally set repository variable `CAP_API_BASE_URL` in GitHub **Settings → Secrets and variables → Actions → Variables** (or enter your backend URL directly in the dashboard bar) to link the live Python/OpenCV server.
 - **Docker:**
   ```bash
   docker build -t cap-hostel-attendance .
   docker run -p 8080:8080 -v cap_data:/data cap-hostel-attendance
   ```
 - **Fly.io:** Includes `fly.toml` with persistent `/data` volume mount and `/health` check (`fly launch` / `fly deploy`).
-- **Render:** Includes `render.yaml` ready for Blueprint deployment.
+- **Render:** Includes `render.yaml` ready for Blueprint deployment ([Deploy to Render](https://render.com/deploy?repo=https://github.com/kavin236/cap-hostel-attendance)).
 
 ---
 

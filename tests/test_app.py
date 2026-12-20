@@ -289,3 +289,37 @@ def test_real_yunet_and_sface_models_blank_frame():
     assert face is None
     assert embedding is None
     assert count == 0
+
+
+def test_cors_headers_and_static_pages_build(client_and_app, tmp_path: Path):
+    """Verify CORS headers for GitHub Pages origin and static GitHub Pages bundle output."""
+    from scripts.build_pages import build_pages
+
+    client, _ = client_and_app
+    allowed_origin = "https://kavin236.github.io"
+
+    resp = client.get("/health", headers={"Origin": allowed_origin})
+    assert resp.status_code == 200
+    assert resp.headers.get("Access-Control-Allow-Origin") == allowed_origin
+
+    preflight = client.options(
+        "/api/frame",
+        headers={
+            "Origin": allowed_origin,
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+    assert preflight.status_code == 200
+    assert preflight.headers.get("Access-Control-Allow-Origin") == allowed_origin
+
+    blocked = client.get("/health", headers={"Origin": "https://evil.example"})
+    assert "Access-Control-Allow-Origin" not in blocked.headers
+
+    out_dir = build_pages(output_dir=tmp_path / "pages_dist", api_base="https://api.example.com")
+    assert (out_dir / "index.html").is_file()
+    assert (out_dir / "static" / "style.css").is_file()
+    assert (out_dir / "static" / "dashboard.js").is_file()
+    assert (out_dir / ".nojekyll").is_file()
+    html = (out_dir / "index.html").read_text(encoding="utf-8")
+    assert "staticDemoMode: true" in html
+    assert "https://api.example.com" in html

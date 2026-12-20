@@ -16,6 +16,9 @@ instance/
 # Downloaded OpenCV ONNX weights (fetched automatically or via scripts/download_models.py)
 models/*.onnx
 
+# Static GitHub Pages build artifact
+dist/
+
 # OS / Editor
 .DS_Store
 Thumbs.db

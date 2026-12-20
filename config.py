@@ -49,3 +49,12 @@ class Config:
     STATE_TTL_SECONDS = _env_float("STATE_TTL_SECONDS", 5.0)
     ATTENDANCE_COOLDOWN_SECONDS = _env_float("ATTENDANCE_COOLDOWN_SECONDS", 3.0)
     AUTO_DOWNLOAD_MODELS = _env_bool("AUTO_DOWNLOAD_MODELS", True)
+
+    ALLOWED_ORIGINS = [
+        origin.strip()
+        for origin in os.getenv(
+            "ALLOWED_ORIGINS",
+            "https://kavin236.github.io,http://localhost:5000,http://127.0.0.1:5000",
+        ).split(",")
+        if origin.strip()
+    ]

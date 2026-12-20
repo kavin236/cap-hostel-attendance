@@ -11,7 +11,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from flask import Flask, Response, jsonify, render_template, request
+from flask import Flask, Response, jsonify, render_template, request, url_for
 
 from config import Config
 from models import AttendanceRecord, Student, db, format_utc_iso, utc_now
@@ -180,6 +180,17 @@ def create_app(
     app.extensions["cap_engine"] = engine
     app.extensions["cap_state"] = state_manager
 
+    @app.after_request
+    def add_cors_headers(response: Response) -> Response:
+        origin = request.headers.get("Origin")
+        allowed = app.config.get("ALLOWED_ORIGINS", [])
+        if origin and ("*" in allowed or origin in allowed):
+            response.headers["Access-Control-Allow-Origin"] = "*" if "*" in allowed else origin
+            response.headers["Access-Control-Allow-Methods"] = "GET, POST, DELETE, OPTIONS"
+            response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+            response.headers.add("Vary", "Origin")
+        return response
+
     @app.route("/")
     @app.route("/dashboard")
     def dashboard() -> str:
@@ -190,6 +201,11 @@ def create_app(
             students=students,
             models_ready=engine.models_ready,
             cosine_threshold=engine.cosine_threshold,
+            css_url=url_for("static", filename="style.css"),
+            js_url=url_for("static", filename="dashboard.js"),
+            export_url=url_for("export_attendance_csv"),
+            static_demo_mode=False,
+            initial_api_base="",
             **summary,
         )
 

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CAP – Smart Hostel Attendance Dashboard</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ css_url }}">
 </head>
 <body>
   <div class="app-shell">
@@ -20,11 +20,41 @@
         <span id="live-status-badge" class="status-badge {{ current_status }}">
           {{ current_status | upper }}
         </span>
-        <span class="model-chip {{ 'ready' if models_ready else 'pending' }}">
-          {{ 'YuNet + SFace Ready' if models_ready else 'Models Download On First Run' }}
+        <span id="connection-mode-chip" class="model-chip {{ 'ready' if models_ready else 'pending' }}">
+          {% if static_demo_mode %}
+            Static Demo Mode (Browser)
+          {% else %}
+            {{ 'YuNet + SFace Ready' if models_ready else 'Models Download On First Run' }}
+          {% endif %}
         </span>
       </div>
     </header>
+
+    <section id="backend-connection-bar" class="connection-bar {{ '' if static_demo_mode else 'hidden-in-server' }}">
+      <div class="connection-info">
+        <strong id="connection-banner-title">
+          {{ 'Interactive Browser Preview' if static_demo_mode else 'Connected to Flask Backend' }}
+        </strong>
+        <span id="connection-banner-desc">
+          {% if static_demo_mode %}
+            GitHub Pages serves the interactive dashboard UI. Connect a live Flask + OpenCV backend URL (Render / Fly.io / Railway / Cloudflare Tunnel) for real YuNet + SFace recognition, or use the Demo Controls below.
+          {% else %}
+            Running directly on the Flask + OpenCV server.
+          {% endif %}
+        </span>
+      </div>
+      <form id="backend-url-form" class="connection-controls">
+        <input
+          id="backend-url-input"
+          type="url"
+          placeholder="https://your-cap-backend.onrender.com"
+          value="{{ initial_api_base }}"
+          aria-label="Flask Backend URL"
+        >
+        <button type="submit" class="btn-primary">Connect</button>
+        <button id="use-demo-mode-btn" type="button" class="btn-secondary">Demo Mode</button>
+      </form>
+    </section>
 
     <section class="kpi-grid">
       <article class="kpi-card">
@@ -110,6 +140,12 @@
             <span>Upload Test Photo</span>
             <input id="upload-frame-input" type="file" accept="image/*" hidden>
           </label>
+        </div>
+
+        <div id="demo-simulation-bar" class="demo-actions {{ '' if static_demo_mode else 'hidden-in-server' }}">
+          <span class="demo-label">Interactive Demo Controls:</span>
+          <button id="demo-match-btn" type="button" class="btn-accent">Simulate Registered Match</button>
+          <button id="demo-unknown-btn" type="button" class="btn-danger-sm">Simulate Unknown Face</button>
         </div>
 
         <div id="recognition-feedback" class="feedback-banner {{ current_status }}">
@@ -209,7 +245,7 @@
         </div>
         <div class="panel-actions">
           <input id="attendance-search" type="search" class="search-input" placeholder="Filter by name or roll no...">
-          <a href="{{ url_for('export_attendance_csv') }}" class="btn-secondary">Export CSV</a>
+          <a id="export-csv-link" href="{{ export_url }}" class="btn-secondary">Export CSV</a>
         </div>
       </div>
 
@@ -250,6 +286,12 @@
     </footer>
   </div>
 
-  <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+  <script>
+    window.CAP_CONFIG = {
+      staticDemoMode: {{ 'true' if static_demo_mode else 'false' }},
+      initialApiBase: {{ initial_api_base | tojson }}
+    };
+  </script>
+  <script src="{{ js_url }}"></script>
 </body>
 </html>

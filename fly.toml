@@ -9,6 +9,7 @@ primary_region = "sin"
   CAP_MODELS_DIR = "/app/models"
   STATE_TTL_SECONDS = "5.0"
   ATTENDANCE_COOLDOWN_SECONDS = "3.0"
+  ALLOWED_ORIGINS = "https://kavin236.github.io"
 
 [mounts]
   source = "cap_data"

@@ -17,3 +17,5 @@ services:
         value: "5.0"
       - key: ATTENDANCE_COOLDOWN_SECONDS
         value: "3.0"
+      - key: ALLOWED_ORIGINS
+        value: https://kavin236.github.io
