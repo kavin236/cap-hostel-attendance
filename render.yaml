@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: cap-hostel-attendance
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python scripts/download_models.py
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120 app:app
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: CAP_DATA_DIR
+        value: /tmp/cap_data
+      - key: CAP_MODELS_DIR
+        value: ./models
+      - key: STATE_TTL_SECONDS
+        value: "5.0"
+      - key: ATTENDANCE_COOLDOWN_SECONDS
+        value: "3.0"

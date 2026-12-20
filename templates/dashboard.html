@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAP – Smart Hostel Attendance Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-block">
+        <div class="brand-pill">CAP • Smart Campus &amp; Buildings • 2nd Prize Hackathon Prototype</div>
+        <h1>Hostel Attendance – Live Control &amp; Monitoring</h1>
+        <p class="subtitle">
+          OpenCV YuNet + SFace Facial Recognition • SQLite / SQLAlchemy • ESP32-WROOM-32 Hardware Feedback
+        </p>
+      </div>
+      <div class="header-status">
+        <span id="live-status-badge" class="status-badge {{ current_status }}">
+          {{ current_status | upper }}
+        </span>
+        <span class="model-chip {{ 'ready' if models_ready else 'pending' }}">
+          {{ 'YuNet + SFace Ready' if models_ready else 'Models Download On First Run' }}
+        </span>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <article class="kpi-card">
+        <span class="kpi-label">Registered Students</span>
+        <strong id="total-students-count" class="kpi-value">{{ total_students }}</strong>
+        <span class="kpi-foot">Stored SFace embeddings</span>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Entries Recorded Today</span>
+        <strong id="todays-entries-count" class="kpi-value">{{ todays_count }}</strong>
+        <span class="kpi-foot">Confirmed hostel check-ins</span>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Latest Recognition</span>
+        <strong id="latest-student-name" class="kpi-value kpi-small">
+          {{ current_state.student or 'Awaiting Face' }}
+        </strong>
+        <span id="latest-student-meta" class="kpi-foot">
+          {% if current_state.roll_number %}
+            {{ current_state.roll_number }} • Confidence {{ current_state.confidence }}
+          {% else %}
+            Monitoring point idle
+          {% endif %}
+        </span>
+      </article>
+
+      <article class="kpi-card esp32-card">
+        <div class="esp32-header">
+          <span class="kpi-label">ESP32 Hardware Mirror</span>
+          <button id="reset-state-btn" type="button" class="btn-ghost">Reset Idle</button>
+        </div>
+        <div class="hardware-indicators">
+          <div class="hw-item">
+            <span id="led-green" class="led led-green {{ 'active' if current_status == 'recognized' else '' }}"></span>
+            <span>Green LED (GPIO25)</span>
+          </div>
+          <div class="hw-item">
+            <span id="led-red" class="led led-red {{ 'active' if current_status == 'unknown' else '' }}"></span>
+            <span>Red LED (GPIO26)</span>
+          </div>
+          <div class="hw-item">
+            <span id="buzzer-icon" class="buzzer-pill {{ 'active' if current_status == 'recognized' else '' }}">♪</span>
+            <span>Buzzer (GPIO27)</span>
+          </div>
+        </div>
+        <label class="sound-toggle">
+          <input id="browser-beep-toggle" type="checkbox" checked>
+          <span>Play browser beep on match</span>
+        </label>
+      </article>
+    </section>
+
+    <main class="workspace-grid">
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Entry Point Camera Monitor</h2>
+            <p>Stream webcam frames or upload a snapshot to <code>POST /api/frame</code></p>
+          </div>
+          <div class="panel-actions">
+            <button id="start-camera-btn" type="button" class="btn-primary">Start Camera</button>
+            <button id="stop-camera-btn" type="button" class="btn-secondary" disabled>Stop</button>
+          </div>
+        </div>
+
+        <div class="camera-stage">
+          <video id="webcam-video" autoplay playsinline muted></video>
+          <div id="camera-placeholder" class="camera-placeholder">
+            <span>Camera inactive — click <strong>Start Camera</strong> or upload a frame below.</span>
+          </div>
+          <canvas id="capture-canvas" hidden></canvas>
+        </div>
+
+        <div class="camera-controls">
+          <button id="scan-once-btn" type="button" class="btn-accent" disabled>Scan Frame Now</button>
+          <label class="auto-scan-label">
+            <input id="auto-scan-toggle" type="checkbox" disabled>
+            <span>Auto-scan every 1.5s</span>
+          </label>
+          <label class="upload-btn">
+            <span>Upload Test Photo</span>
+            <input id="upload-frame-input" type="file" accept="image/*" hidden>
+          </label>
+        </div>
+
+        <div id="recognition-feedback" class="feedback-banner {{ current_status }}">
+          {% if current_status == 'recognized' and current_state.student %}
+            Recognized: {{ current_state.student }} ({{ current_state.roll_number }})
+          {% elif current_status == 'unknown' %}
+            Unknown individual detected — Red LED active, no attendance recorded.
+          {% else %}
+            System idle — waiting for person at hostel monitoring point.
+          {% endif %}
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Student Registration</h2>
+            <p>Register student details &amp; SFace facial embedding into SQLite</p>
+          </div>
+        </div>
+
+        <form id="enroll-form" class="enroll-form">
+          <div class="form-row">
+            <label>
+              <span>Student Name</span>
+              <input id="student-name" name="name" type="text" placeholder="e.g., Kavin M" required>
+            </label>
+            <label>
+              <span>Roll Number</span>
+              <input id="student-roll" name="roll_number" type="text" placeholder="e.g., 26EC128" required>
+            </label>
+            <label>
+              <span>Hostel Room</span>
+              <input id="student-room" name="room_number" type="text" placeholder="e.g., B-204">
+            </label>
+          </div>
+
+          <div class="enroll-photo-row">
+            <label class="file-picker">
+              <span>Face Photo (JPEG/PNG)</span>
+              <input id="student-photo" name="image" type="file" accept="image/*">
+            </label>
+            <button id="capture-enroll-btn" type="button" class="btn-secondary" disabled>
+              Use Live Camera Snapshot
+            </button>
+            <button type="submit" class="btn-primary">Register Student</button>
+          </div>
+          <p id="enroll-message" class="form-message" aria-live="polite"></p>
+        </form>
+
+        <div class="roster-header">
+          <h3>Registered Roster (<span id="roster-count">{{ students | length }}</span>)</h3>
+        </div>
+        <div class="table-scroll compact">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Roll No</th>
+                <th>Room</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="students-tbody">
+              {% for student in students %}
+              <tr>
+                <td>{{ student.name }}</td>
+                <td><code>{{ student.roll_number }}</code></td>
+                <td>{{ student.room_number or '—' }}</td>
+                <td>
+                  <button
+                    type="button"
+                    class="btn-danger-sm delete-student-btn"
+                    data-student-id="{{ student.id }}"
+                    data-student-name="{{ student.name }}"
+                  >
+                    Remove
+                  </button>
+                </td>
+              </tr>
+              {% else %}
+              <tr class="empty-row">
+                <td colspan="4">No students registered yet. Add a student above to test matching.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <section class="panel attendance-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Live Attendance Log</h2>
+          <p>Auto-refreshes from <code>GET /api/attendance</code> without full page reload</p>
+        </div>
+        <div class="panel-actions">
+          <input id="attendance-search" type="search" class="search-input" placeholder="Filter by name or roll no...">
+          <a href="{{ url_for('export_attendance_csv') }}" class="btn-secondary">Export CSV</a>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="attendance-table data-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Roll Number</th>
+              <th>Room</th>
+              <th>Timestamp</th>
+              <th>Confidence</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="attendance-tbody">
+            {% for record in attendance_records %}
+            <tr>
+              <td>{{ record.student }}</td>
+              <td><code>{{ record.roll_number }}</code></td>
+              <td>{{ record.room_number or '—' }}</td>
+              <td class="utc-time" data-iso="{{ record.timestamp }}">{{ record.timestamp }}</td>
+              <td>{{ record.confidence if record.confidence is not none else '—' }}</td>
+              <td><span class="status-badge {{ record.status }}">{{ record.status | capitalize }}</span></td>
+            </tr>
+            {% else %}
+            <tr class="empty-row">
+              <td colspan="6">No attendance entries recorded yet.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      CAP – Smart Hostel Attendance Management System • Team The Outlaws (Kavien V R, Bharathkumar D, Praveen K, Kavin M, Sabari Murugesh S) • KPR Institute of Engineering and Technology
+    </footer>
+  </div>
+
+  <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+</body>
+</html>

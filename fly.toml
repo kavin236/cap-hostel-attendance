@@ -1,0 +1,35 @@
+app = "cap-hostel-attendance"
+primary_region = "sin"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  CAP_DATA_DIR = "/data"
+  CAP_MODELS_DIR = "/app/models"
+  STATE_TTL_SECONDS = "5.0"
+  ATTENDANCE_COOLDOWN_SECONDS = "3.0"
+
+[mounts]
+  source = "cap_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+  [[http_service.checks]]
+    grace_period = "15s"
+    interval = "30s"
+    method = "GET"
+    path = "/health"
+    timeout = "5s"
+
+[[vm]]
+  memory = "1gb"
+  cpu_kind = "shared"
+  cpus = 1
